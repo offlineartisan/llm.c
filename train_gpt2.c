@@ -379,12 +379,14 @@ void attention_backward(float* dinp, float* dpreatt, float* datt,
 
                 // backward pass 2 & 3, the softmax
                 // note that softmax (like e.g. tanh) doesn't need the input (preatt) to backward
+                // The softmax Jacobian is diag(att) - att * att^T.
+                // Compute its product with datt without forming each pair of entries.
+                float dot = 0.0f;
                 for (int t2 = 0; t2 <= t; t2++) {
-                    for (int t3 = 0; t3 <= t; t3++) {
-                        float indicator = t2 == t3 ? 1.0f : 0.0f;
-                        float local_derivative = att_bth[t2] * (indicator - att_bth[t3]);
-                        dpreatt_bth[t3] += local_derivative * datt_bth[t2];
-                    }
+                    dot += att_bth[t2] * datt_bth[t2];
+                }
+                for (int t2 = 0; t2 <= t; t2++) {
+                    dpreatt_bth[t2] += att_bth[t2] * (datt_bth[t2] - dot);
                 }
 
                 // backward pass 1, the query @ key matmul
