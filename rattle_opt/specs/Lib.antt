@@ -1,0 +1,9 @@
+from Prim.Native.Nat use suc, zero, ℕ
+from Rattle.dsp_core.specs.Dot use fir_mac32
+from Rattle.dsp_core.specs.Lanes use lane_f32, zero32
+from RattleIeee.Float use Float
+from std.List use List
+
+abbrev pub dot : List Float → List Float → ℕ → Float
+dot _ _ zero = zero32
+dot x y (suc k) = fir_mac32 (dot x y k) (lane_f32 x k) (lane_f32 y k)

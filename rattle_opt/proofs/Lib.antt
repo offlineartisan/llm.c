@@ -1,0 +1,34 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, ℕ, ◌+◌
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from Rattle.softrow.specs use dot
+from Rattle.dsp_core.specs.Dot use fir_mac32
+from Rattle.dsp_core.specs.Lanes use lane_f32
+from Rattle.dsp_core.specs.Lemmas.Canon use canon
+from RattleIeee.Float use Float
+from native.List use elements, get_elem?-eq-get_or, lengths
+from std.List use List
+from std.Path use ap, ◌≡◌
+
+pub step : (x y : List Float) (k : ℕ) →
+    dot x y (k + 1) ≡ fir_mac32 (dot x y k) (lane_f32 x k) (lane_f32 y k)
+step x y k = let h : k + 1 ≡ suc k = omega in ap (dot x y) h
+
+pub ruleset default_tactic =
+    ( with_elements, auto, canon, elements, lengths, get_elem?-eq-get_or, step )
+
+
+-- Fold one term into the diagonal and dot-product sums independently.
+-- p is the output probability, w the current input probability,
+-- g the incoming derivative and delta the Kronecker coefficient.
+pub split_term : (p w g delta diagonal acc : ℚ) →
+    (diagonal -ℚ p *ℚ acc) +ℚ w *ℚ (delta -ℚ p) *ℚ g
+    ≡ (diagonal +ℚ w *ℚ delta *ℚ g) -ℚ p *ℚ (acc +ℚ w *ℚ g)
+split_term p w g delta diagonal acc = ring (reify atom) unfold alike in tt
+
+pub finish_row : (p g acc : ℚ) →
+    p *ℚ g -ℚ p *ℚ acc ≡ p *ℚ (g -ℚ acc)
+finish_row p g acc = ring (reify atom) unfold alike in tt

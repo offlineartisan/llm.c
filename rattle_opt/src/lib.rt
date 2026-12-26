@@ -1,0 +1,35 @@
+#![targets("x86_64-linux")]
+#![total]
+
+use dsp_core::fir_mac32;
+ghost { from RattleIeee.Float use canonicalize };
+
+/// Shared dot product of a causal probability row and its incoming gradient.
+pub fn matched_dot(x: &[f32], y: &[f32], n: usize) -> f32
+    requires { (n ≤ length x.now) × (n ≤ length y.now) }
+    ensures { canonicalize result ≡ specs.dot x.now y.now n }
+{
+    let mut sum = 0.0;
+    let mut i: usize = 0;
+    while i < n {
+        sum = fir_mac32(sum, x[i], y[i]);
+        i += 1;
+    }
+    sum
+}
+
+ghost { from RattleIeee.Arithmetic use add, mul, sub };
+ghost { from RattleIeee.Float use binary32 };
+
+pub fn accumulate(prev: f32, probability: f32, grad: f32, dot: f32) -> f32
+    ensures { canonicalize result ≡ add binary32 prev (mul binary32 probability (sub binary32 grad dot)) }
+{
+    fir_mac32(prev, probability, dsp_core::sub32(grad, dot))
+}
+
+#[test]
+fn row() {
+    let dot = matched_dot(&[0.25,0.75], &[1.0,3.0], 2);
+    assert!(dot == 2.5);
+    assert!(accumulate(1.0, 0.25, 1.0, dot) == 0.625);
+}
